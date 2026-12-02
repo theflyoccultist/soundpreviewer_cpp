@@ -1,0 +1,125 @@
+#include "UI.hpp"
+#include "AudioWorker.hpp"
+#include "FileManager.hpp"
+#include <algorithm>
+#include <filesystem>
+#include <vector>
+
+void UI::run() {
+    if (!has_colors()) {
+        endwin();
+        return;
+    }
+
+    start_color();
+    init_pair(1, COLOR_GREEN, COLOR_BLACK);
+    init_pair(2, COLOR_WHITE, COLOR_BLACK);
+
+    FileManager fm;
+    bool running = true;
+    int selected = 0;
+    int rows = LINES - 2;
+
+    bool display_help = false;
+
+    while (running) {
+        clear();
+
+        auto files = fm.current_files();
+        int n = (int)files.size();
+
+        draw_list(files, selected);
+
+        int ch = getch();
+        switch (ch) {
+
+        case 'q':
+            running = false;
+            break;
+
+        case 'a':
+            break;
+
+        case '\n':
+            fm.enter_directory(files[selected]);
+            selected = 0;
+            break;
+
+        case KEY_BACKSPACE:
+            fm.go_up();
+            selected = 0;
+            break;
+
+        case KEY_UP:
+            selected = std::max(selected - 1, 0);
+            break;
+
+        case KEY_DOWN:
+            selected = std::min(selected + 1, n - 1);
+            break;
+
+        case KEY_NPAGE:
+            selected = std::min(selected + rows, n - 1);
+            break;
+
+        case KEY_PPAGE:
+            selected = std::min(selected - rows, 0);
+            break;
+
+        // Play / Pause track
+        case ' ':
+            audio_.post({AudioCmd::Preview, files[selected]});
+            break;
+
+        default:
+            break;
+        }
+    }
+}
+
+void UI::draw_help() {
+    erase();
+    mvprintw(3, 3, "Key Up / Down: browse file / directory");
+    mvprintw(4, 3, "Backspace: go to parent directory");
+    mvprintw(5, 3, "Enter: go to parent directory");
+    mvprintw(6, 3, "Space: preview selected audio file");
+    mvprintw(7, 3, "q: quit");
+    refresh();
+}
+
+void UI::draw_list(const std::vector<std::string> &files, int selected) {
+    int n = (int)files.size();
+    int offset = 0;
+    int rows = LINES - 2;
+
+    if (selected < offset)
+        offset = selected;
+    if (selected >= offset + rows)
+        offset = selected - rows + 1;
+
+    erase();
+    mvprintw(1, 3, "Sample Previewer");
+    mvprintw(2, 3, "Press h to display help");
+
+    for (int i = 0; i < rows && offset + i < n; ++i) {
+        fs::path entry_path(files[i]);
+        bool is_dir = fs::is_directory(entry_path);
+
+        int idx = offset + i;
+        bool is_highlighted = (idx == selected);
+        int color = (is_highlighted ? (is_dir ? 2 : 1) : 0);
+
+        if (is_highlighted) {
+            attron(A_REVERSE | COLOR_PAIR(color));
+        }
+
+        mvprintw(i + 4, 3, "%s", files[i].c_str());
+
+        if (is_highlighted) {
+            attroff(A_REVERSE | COLOR_PAIR(color));
+            mvprintw(i + 4, 0, ">");
+        }
+    }
+    mvprintw(LINES - 1, 0, "%d/%d", selected + 1, n);
+    refresh();
+}
