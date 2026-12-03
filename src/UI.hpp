@@ -25,7 +25,7 @@ class UI {
 
   private:
     void draw_help();
-    void draw_list(const std::vector<std::string> &files, int selected);
+    void draw_list(const std::vector<std::string> &files, int selected, bool paused);
     int list_offset = 0;
     AudioWorker &audio_;
 };

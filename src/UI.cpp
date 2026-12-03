@@ -21,6 +21,7 @@ void UI::run() {
     int rows = LINES - 2;
 
     bool display_help = false;
+    bool paused = true;
 
     while (running) {
         clear();
@@ -28,12 +29,13 @@ void UI::run() {
         auto files = fm.current_files();
         int n = (int)files.size();
 
-        draw_list(files, selected);
+        draw_list(files, selected, paused);
 
         int ch = getch();
         switch (ch) {
 
         case 'q':
+            audio_.quit();
             running = false;
             break;
 
@@ -67,9 +69,11 @@ void UI::run() {
             break;
 
         // Play / Pause track
-        case ' ':
-            audio_.post({AudioCmd::Preview, files[selected]});
-            break;
+        case ' ': {
+            paused = !paused;
+            AudioCmd::Type type = paused ? AudioCmd::Stop : AudioCmd::Preview;
+            audio_.post({type, files[selected]});
+        } break;
 
         default:
             break;
@@ -87,7 +91,7 @@ void UI::draw_help() {
     refresh();
 }
 
-void UI::draw_list(const std::vector<std::string> &files, int selected) {
+void UI::draw_list(const std::vector<std::string> &files, int selected, bool paused) {
     int n = (int)files.size();
     int offset = 0;
     int rows = LINES - 2;
@@ -109,6 +113,11 @@ void UI::draw_list(const std::vector<std::string> &files, int selected) {
         bool is_highlighted = (idx == selected);
         int color = (is_highlighted ? (is_dir ? 2 : 1) : 0);
 
+        // highlight audio files in the UI
+        if (!is_dir) {
+            attron(COLOR_PAIR(1));
+        }
+
         if (is_highlighted) {
             attron(A_REVERSE | COLOR_PAIR(color));
         }
@@ -119,7 +128,11 @@ void UI::draw_list(const std::vector<std::string> &files, int selected) {
             attroff(A_REVERSE | COLOR_PAIR(color));
             mvprintw(i + 4, 0, ">");
         }
+
+        if (!is_dir) {
+            attroff(COLOR_PAIR(1));
+        }
     }
-    mvprintw(LINES - 1, 0, "%d/%d", selected + 1, n);
+    mvprintw(LINES - 1, 0, "%d/%d, paused ? %s", selected + 1, n, paused ? "yes" : "no");
     refresh();
 }

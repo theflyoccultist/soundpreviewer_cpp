@@ -2,49 +2,34 @@
 #include "miniaudio.h"
 #include <iostream>
 
-void data_callback(ma_device *pDevice, void *pOutput, const void *pInput, ma_uint32 frameCount) {
-    ma_decoder *pDecoder = (ma_decoder *)pDevice->pUserData;
-    if (pDecoder == NULL) {
+static ma_engine g_engine;
+static ma_sound g_sound;
+
+void AudioWorker::handle(const AudioCmd &c) {
+    if (c.type == AudioCmd::None)
+        return;
+
+    ma_result result;
+
+    result = ma_engine_init(NULL, &g_engine);
+    if (result != MA_SUCCESS) {
+        std::cerr << "Failed to initialize audio engine.";
         return;
     }
 
-    ma_decoder_read_pcm_frames(pDecoder, pOutput, frameCount, NULL);
-    (void)pInput;
-}
-
-void AudioWorker::handle(const AudioCmd &c) {
-    ma_result result;
-    ma_decoder decoder;
-    ma_device_config deviceConfig;
-    ma_device device;
-
-    result = ma_decoder_init_file(c.path.c_str(), NULL, &decoder);
+    result = ma_sound_init_from_file(&g_engine, c.path.c_str(), 0, NULL, NULL, &g_sound);
     if (result != MA_SUCCESS) {
         std::cerr << "could not load file: " << c.path << "\n";
         return;
     }
 
-    deviceConfig = ma_device_config_init(ma_device_type_playback);
-    deviceConfig.playback.format = decoder.outputFormat;
-    deviceConfig.playback.channels = decoder.outputChannels;
-    deviceConfig.sampleRate = decoder.outputSampleRate;
-    deviceConfig.dataCallback = data_callback;
-    deviceConfig.pUserData = &decoder;
-
-    if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
-        std::cerr << "Failed to open playback device\n";
-        ma_decoder_uninit(&decoder);
-        return;
-    }
-
-    if (ma_device_start(&device) != MA_SUCCESS) {
-        std::cerr << "Failed to start playback device\n";
-        ma_device_uninit(&device);
-        ma_decoder_uninit(&decoder);
-        return;
+    if (c.type == AudioCmd::Preview) {
+        ma_sound_start(&g_sound);
+    } else {
+        ma_sound_stop(&g_sound);
     }
 
     getchar();
-    ma_device_uninit(&device);
-    ma_decoder_uninit(&decoder);
+    ma_sound_uninit(&g_sound);
+    ma_engine_uninit(&g_engine);
 }
