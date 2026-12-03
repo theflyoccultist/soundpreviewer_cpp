@@ -2,6 +2,7 @@
 
 #include <condition_variable>
 #include <mutex>
+#include <atomic>
 #include <string>
 #include <utility>
 
@@ -29,6 +30,8 @@ class AudioWorker {
         }
         cv_.notify_one();
     }
+
+    std::atomic<int> state_{0}; // 0 = stopped, 1 = playing, 2 = paused
 
   private:
     void handle(const AudioCmd &c);

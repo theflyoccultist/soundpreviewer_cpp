@@ -3,6 +3,7 @@
 #include "FileManager.hpp"
 #include <algorithm>
 #include <filesystem>
+#include <unordered_map>
 #include <vector>
 
 void UI::run() {
@@ -20,7 +21,6 @@ void UI::run() {
     int selected = 0;
     int rows = LINES - 2;
 
-    bool display_help = false;
     bool paused = true;
 
     while (running) {
@@ -35,7 +35,6 @@ void UI::run() {
         switch (ch) {
 
         case 'q':
-            audio_.quit();
             running = false;
             break;
 
@@ -83,9 +82,9 @@ void UI::run() {
 
 void UI::draw_help() {
     erase();
-    mvprintw(3, 3, "Key Up / Down: browse file / directory");
-    mvprintw(4, 3, "Backspace: go to parent directory");
-    mvprintw(5, 3, "Enter: go to parent directory");
+    mvprintw(3, 3, "Key Up / Down: browse folder");
+    mvprintw(4, 3, "Backspace: go to parent folder");
+    mvprintw(5, 3, "Enter: access selected folder");
     mvprintw(6, 3, "Space: preview selected audio file");
     mvprintw(7, 3, "q: quit");
     refresh();
@@ -133,6 +132,11 @@ void UI::draw_list(const std::vector<std::string> &files, int selected, bool pau
             attroff(COLOR_PAIR(1));
         }
     }
-    mvprintw(LINES - 1, 0, "%d/%d", selected + 1, n);
+    mvprintw(LINES - 2, 0, "%d/%d", selected + 1, n);
+    int play_state = audio_.state_.load(std::memory_order_relaxed);
+    std::unordered_map<int, const char *> audiostate_display = {
+        {0, "stopped"}, {1, "playing"}, {2, "paused"}};
+
+    mvprintw(LINES - 1, 0, "state : %s", audiostate_display[play_state]);
     refresh();
 }

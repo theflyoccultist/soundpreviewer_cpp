@@ -1,6 +1,5 @@
 #include "AudioWorker.hpp"
 #include "miniaudio.h"
-#include <atomic>
 #include <string>
 
 namespace {
@@ -8,7 +7,6 @@ ma_engine g_engine;
 ma_sound g_sound;
 bool loaded_ = false;
 std::string currentPath_;
-std::atomic<int> state_{0}; // 0 = stopped, 1 = playing, 2 = paused
 } // namespace
 
 void AudioWorker::run() {
