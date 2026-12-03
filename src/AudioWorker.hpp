@@ -20,18 +20,7 @@ class AudioWorker {
         cv_.notify_one();
     }
 
-    void run() {
-        std::unique_lock lk(m_);
-        while (!quit_) {
-            cv_.wait(lk, [&] { return quit_ || cmd_.type != AudioCmd::None; });
-            if (quit_)
-                break;
-            AudioCmd c = std::exchange(cmd_, {});
-            lk.unlock();
-            handle(c);
-            lk.lock();
-        }
-    }
+    void run();
 
     void quit() {
         {

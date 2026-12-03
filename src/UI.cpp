@@ -133,6 +133,6 @@ void UI::draw_list(const std::vector<std::string> &files, int selected, bool pau
             attroff(COLOR_PAIR(1));
         }
     }
-    mvprintw(LINES - 1, 0, "%d/%d, paused ? %s", selected + 1, n, paused ? "yes" : "no");
+    mvprintw(LINES - 1, 0, "%d/%d", selected + 1, n);
     refresh();
 }
