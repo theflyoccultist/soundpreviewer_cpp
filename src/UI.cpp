@@ -6,6 +6,10 @@
 #include <unordered_map>
 #include <vector>
 
+namespace {
+FileManager fm;
+}
+
 void UI::run() {
     if (!has_colors()) {
         endwin();
@@ -17,7 +21,6 @@ void UI::run() {
     init_pair(2, COLOR_WHITE, COLOR_BLACK);
     init_pair(3, COLOR_YELLOW, COLOR_BLACK);
 
-    FileManager fm;
     bool running = true;
     int selected = 0;
     int rows = LINES - 2;
@@ -110,16 +113,7 @@ void UI::draw_list(const std::vector<std::string> &files, int selected, bool pau
     for (int i = 0; i < rows && offset + i < n; ++i) {
         fs::path entry_path(files[i]);
         bool is_dir = fs::is_directory(entry_path);
-        bool is_audio_file = false;
-
-        // just see if it is an audio file the simple way
-        const char *audio_exts[4] = {".wav", ".mp3", ".ogg", ".flac"};
-        for (const auto &ext : audio_exts) {
-            if (entry_path.string().ends_with(ext)) {
-                is_audio_file = true;
-                break;
-            }
-        }
+        bool is_audio_file = fm.is_audio_file(entry_path);
 
         int idx = offset + i;
         bool is_highlighted = (idx == selected);
