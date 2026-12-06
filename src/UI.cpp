@@ -25,15 +25,13 @@ void UI::run() {
     int selected = 0;
     int rows = LINES - 2;
 
-    bool paused = true;
-
     while (running) {
         clear();
 
         auto files = fm.current_files();
         int n = (int)files.size();
 
-        draw_list(files, selected, paused);
+        draw_list(files, selected);
 
         int ch = getch();
         switch (ch) {
@@ -74,8 +72,8 @@ void UI::run() {
         // Play / Pause track
         case ' ':
             if (fm.is_audio_file(fs::path(files[selected]))) {
-                paused = !paused;
-                AudioCmd::Type type = paused ? AudioCmd::Stop : AudioCmd::Preview;
+                audio_.state_ = 1;
+                AudioCmd::Type type = AudioCmd::Preview;
                 audio_.post({type, files[selected]});
             }
             break;
@@ -96,7 +94,7 @@ void UI::draw_help() {
     refresh();
 }
 
-void UI::draw_list(const std::vector<std::string> &files, int selected, bool paused) {
+void UI::draw_list(const std::vector<std::string> &files, int selected) {
     int n = (int)files.size();
     int offset = 0;
     int rows = LINES - 2;
@@ -119,7 +117,7 @@ void UI::draw_list(const std::vector<std::string> &files, int selected, bool pau
         bool is_highlighted = (idx == selected);
         int color = (is_highlighted ? (is_dir ? 2 : 3) : 0);
 
-        // highlight audio files in the UI
+        // highlight audio files in a diff color
         if (is_audio_file) {
             attron(COLOR_PAIR(1));
         }
@@ -140,7 +138,7 @@ void UI::draw_list(const std::vector<std::string> &files, int selected, bool pau
         }
     }
     mvprintw(LINES - 2, 0, "%d/%d", selected + 1, n);
-    int play_state = audio_.state_.load(std::memory_order_relaxed);
+    int play_state = audio_.state_;
     std::unordered_map<int, const char *> audiostate_display = {
         {0, "stopped"}, {1, "playing"}, {2, "paused"}};
 
