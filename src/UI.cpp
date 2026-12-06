@@ -15,6 +15,7 @@ void UI::run() {
     start_color();
     init_pair(1, COLOR_GREEN, COLOR_BLACK);
     init_pair(2, COLOR_WHITE, COLOR_BLACK);
+    init_pair(3, COLOR_YELLOW, COLOR_BLACK);
 
     FileManager fm;
     bool running = true;
@@ -41,10 +42,10 @@ void UI::run() {
         case 'a':
             break;
 
-        case '\n':
+        case '\n': {
             fm.enter_directory(files[selected]);
             selected = 0;
-            break;
+        } break;
 
         case KEY_BACKSPACE:
             fm.go_up();
@@ -68,11 +69,13 @@ void UI::run() {
             break;
 
         // Play / Pause track
-        case ' ': {
-            paused = !paused;
-            AudioCmd::Type type = paused ? AudioCmd::Stop : AudioCmd::Preview;
-            audio_.post({type, files[selected]});
-        } break;
+        case ' ':
+            if (fm.is_audio_file(fs::path(files[selected]))) {
+                paused = !paused;
+                AudioCmd::Type type = paused ? AudioCmd::Stop : AudioCmd::Preview;
+                audio_.post({type, files[selected]});
+            }
+            break;
 
         default:
             break;
@@ -107,13 +110,23 @@ void UI::draw_list(const std::vector<std::string> &files, int selected, bool pau
     for (int i = 0; i < rows && offset + i < n; ++i) {
         fs::path entry_path(files[i]);
         bool is_dir = fs::is_directory(entry_path);
+        bool is_audio_file = false;
+
+        // just see if it is an audio file the simple way
+        const char *audio_exts[4] = {".wav", ".mp3", ".ogg", ".flac"};
+        for (const auto &ext : audio_exts) {
+            if (entry_path.string().ends_with(ext)) {
+                is_audio_file = true;
+                break;
+            }
+        }
 
         int idx = offset + i;
         bool is_highlighted = (idx == selected);
-        int color = (is_highlighted ? (is_dir ? 2 : 1) : 0);
+        int color = (is_highlighted ? (is_dir ? 2 : 3) : 0);
 
         // highlight audio files in the UI
-        if (!is_dir) {
+        if (is_audio_file) {
             attron(COLOR_PAIR(1));
         }
 
@@ -128,7 +141,7 @@ void UI::draw_list(const std::vector<std::string> &files, int selected, bool pau
             mvprintw(i + 4, 0, ">");
         }
 
-        if (!is_dir) {
+        if (is_audio_file) {
             attroff(COLOR_PAIR(1));
         }
     }

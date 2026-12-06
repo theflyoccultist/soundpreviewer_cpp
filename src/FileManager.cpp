@@ -42,11 +42,7 @@ bool FileManager::is_audio_file(const fs::path &p) const {
     return audioExts.contains(ext);
 }
 
-bool FileManager::is_hidden_dir(const fs::path &p) const {
-    if (!fs::is_directory(p)) {
-        return false;
-    }
-
+bool FileManager::is_hidden(const fs::path &p) const {
     fs::path dirName = p.has_filename() ? p.filename() : p.parent_path().filename();
     std::string nameStr = dirName.string();
 
@@ -63,9 +59,8 @@ std::vector<std::string> FileManager::list_dir(const std::string &path) const {
     }
 
     for (const auto &entry : it) {
-        // Only add audio files or visible directories to the list
-        if (is_audio_file(entry.path()) ||
-            (fs::is_directory(entry.path()) && !is_hidden_dir(entry.path()))) {
+        // do not add hidden directories nor hidden files to the list
+        if (!is_hidden(entry.path())) {
             list_of_audio_files.push_back(entry.path().string());
         }
     }
